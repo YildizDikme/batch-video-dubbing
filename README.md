@@ -111,3 +111,7 @@ Everything is in `batch-manifest.json`:
 On 24 December 2026 I dubbed three 30-second videos into three languages. With five requests at a time, **9 dubs took 3 minutes and 18 seconds** without an error. The list price was $2.69.
 
 Claude Code wrote the code, and the prompt is in [PROMPT.md](PROMPT.md). You don't need Claude to run it: the code does the work, like any other program on your computer. After the version in the video I added folder support and fixed a few bugs.
+
+## License
+
+[MIT](LICENSE): use, change and share the code. The sample videos and the Zeyvola name are not covered by it.

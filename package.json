@@ -2,6 +2,7 @@
   "name": "batch-video-dubbing",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
   "type": "module",
   "description": "Dubs many videos into many languages with one command (BytePlus ModelArk, Seed Audio 1.5).",
   "engines": {

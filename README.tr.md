@@ -111,3 +111,7 @@ Hepsi `batch-manifest.json` içinde:
 24 Aralık 2026'da 30 saniyelik üç videoyu üç dile çevirdim. Aynı anda beş istekle **9 dublaj 3 dakika 18 saniye** sürdü, hata çıkmadı. Liste fiyatı 2,69 dolar tuttu.
 
 Kodu Claude Code'a yazdırdım, kullandığım prompt [PROMPT.md](PROMPT.md) dosyasında. Çalıştırmak için Claude gerekmiyor: işi kodun kendisi yapıyor, bilgisayarında duran bir program gibi. Videodaki sürümden sonra klasör desteğini ekledim, birkaç hatayı düzelttim.
+
+## Lisans
+
+[MIT](LICENSE): kodu kullanabilir, değiştirebilir ve paylaşabilirsin. Örnek videolar ve Zeyvola adı bu lisansa dahil değil.
