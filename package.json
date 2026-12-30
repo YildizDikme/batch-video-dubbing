@@ -1,0 +1,25 @@
+{
+  "name": "batch-video-dubbing",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Dubs many videos into many languages with one command (BytePlus ModelArk, Seed Audio 1.5).",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "samples": "node scripts/samples.mjs",
+    "plan": "node localize-batch.js --plan",
+    "check-inputs": "node localize-batch.js --check-inputs",
+    "localize": "node localize-batch.js",
+    "verify": "node scripts/verify.mjs",
+    "review": "node scripts/review.mjs",
+    "report": "node scripts/report.mjs",
+    "deliver": "node scripts/deliver.mjs",
+    "test": "node --test --test-reporter=spec \"test/*.test.mjs\"",
+    "secrets": "node scripts/check-secrets.mjs"
+  },
+  "dependencies": {
+    "undici": "8.14.1"
+  }
+}

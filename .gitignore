@@ -1,0 +1,21 @@
+# Your key
+.env
+.env.*
+!.env.example
+
+# Receipts and logs: they contain temporary download links
+.state/
+logs/
+*.part
+
+# Videos and results
+media/*
+!media/source/
+media/source/*
+!media/source/.gitkeep
+deliverables/
+reports/
+review/
+
+node_modules/
+.DS_Store

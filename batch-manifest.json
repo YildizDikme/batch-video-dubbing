@@ -1,0 +1,45 @@
+{
+  "model": "dola-seed-audio-1-5-261128",
+  "endpoint": "https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations",
+  "source": {
+    "language": "en",
+    "baseUrl": "https://raw.githubusercontent.com/YildizDikme/zeyvola-localization-media/main"
+  },
+  "videos": [
+    { "id": "01_product_intro", "file": "media/source/01_product_intro.mp4" },
+    { "id": "02_feature_release", "file": "media/source/02_feature_release.mp4" },
+    { "id": "03_corporate_training", "file": "media/source/03_corporate_training.mp4" }
+  ],
+  "languages": [
+    {
+      "code": "tr",
+      "glossary": [
+        { "source": "privacy area", "target": "gizleme alanı" },
+        { "source": "frosted glass", "target": "buzlu cam" }
+      ]
+    },
+    { "code": "de" },
+    { "code": "es-MX" }
+  ],
+  "dubbing": {
+    "glossary": [{ "source": "Zeyvola", "target": "Zeyvola" }],
+    "dialogueEnhancement": "off"
+  },
+  "output": {
+    "format": "wav",
+    "sampleRate": 48000,
+    "watermark": false,
+    "include": ["video_url", "subtitles.srt", "subtitles.jsonl", "subtitles_source.srt", "subtitles_source.jsonl"]
+  },
+  "run": {
+    "concurrency": 3,
+    "maxAttempts": 4,
+    "requestTimeoutMinutes": 20,
+    "maxCostUsd": 5
+  },
+  "pricing": {
+    "usdPerMinute": 0.6,
+    "checkedOn": "2026-12-24",
+    "page": "https://ai.byteplus.com/ark/region:ap-southeast-1/docs/model-pricing"
+  }
+}

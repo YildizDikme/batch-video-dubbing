@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dubbing review</title>
+<style>
+  :root { --ink:#121019; --panel:#1b1723; --line:rgba(228,216,255,.14); --text:#f7f4fb; --soft:#b3abc4; --accent:#ff8f2a; --green:#4fdc84; --yellow:#ffcf2e; --red:#ff6b63; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:radial-gradient(900px 480px at 6% -8%,rgba(255,143,42,.14),transparent 65%),radial-gradient(900px 560px at 98% -4%,rgba(150,96,255,.17),transparent 65%),var(--ink); background-attachment:fixed; color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; }
+  main { max-width:1500px; margin:0 auto; padding:26px 24px 64px; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:12px 28px; margin-bottom:20px; }
+  h1 { font-size:23px; letter-spacing:-.4px; margin:0; } h2 { font-size:17px; margin:34px 0 12px; }
+  button { font:inherit; color:inherit; background:none; border:1px solid var(--line); border-radius:10px; padding:8px 14px; cursor:pointer; }
+  button:hover { border-color:var(--soft); } :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button[aria-pressed=true]:not(.player) { background:var(--accent); border-color:var(--accent); color:#1c0d06; font-weight:600; }
+  .tabs { display:flex; flex-wrap:wrap; gap:8px; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .player { position:relative; border-radius:14px; overflow:hidden; border:2px solid var(--line); background:#0a0910; padding:0; text-align:left; width:100%; display:block; aspect-ratio:16/9; }
+  .player.on { border-color:var(--accent); } .player video { width:100%; height:100%; display:block; }
+  .name { position:absolute; left:10px; top:10px; background:rgba(18,16,25,.88); padding:4px 11px; border-radius:8px; font-size:13px; font-weight:600; }
+  .on .name { background:var(--accent); color:#1c0d06; }
+  .cue { position:absolute; color:#fff; inset:auto 8% 6%; text-align:center; font-size:clamp(12px,1.25vw,18px); font-weight:600; text-shadow:0 1px 3px #000,0 0 14px #000; }
+  .missing { display:grid; place-items:center; height:100%; color:var(--soft); }
+  .bar { display:flex; align-items:center; gap:14px; margin:14px 0; } .bar input { flex:1; accent-color:var(--accent); } time { font:14px ui-monospace,Menlo,monospace; font-variant-numeric:tabular-nums; }
+  .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:rgba(27,23,35,.7); }
+  table { border-collapse:collapse; width:100%; } th,td { padding:9px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); } tr:last-child td { border-bottom:0; } th { color:var(--soft); font-weight:500; font-size:13px; }
+  tr.now td { background:rgba(255,143,42,.12); } td.at { font:13px/1.8 ui-monospace,Menlo,monospace; color:var(--soft); cursor:pointer; white-space:nowrap; }
+  .pass { color:var(--green); } .review { color:var(--yellow); } .fail { color:var(--red); } .listen { color:var(--soft); } small { display:block; color:var(--soft); }
+  select { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:4px 8px; }
+  p.note { color:var(--soft); max-width:75ch; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+</style>
+<main>
+  <header><h1>Dubbing review</h1><div class="tabs" id="tabs"></div></header>
+  <div class="grid" id="grid"></div>
+  <div class="bar"><button id="play">Play</button><input id="seek" type="range" min="0" max="30" step="0.01" value="0" aria-label="Position"><time id="clock">0.0 s</time></div>
+  <p class="note">Click a picture, or press 1–4, to hear that version. Space plays and pauses. All versions follow the same clock.</p>
+  <h2>Transcript</h2><div class="scroll"><table id="script"></table></div>
+  <h2>Checks</h2><div class="scroll"><table id="checks"></table></div>
+  <p class="note">Measured checks come from <code>npm run verify</code>. Translation, delivery and speaker likeness are rated here by a person who speaks the language; ratings stay in this browser until you export them. Text inside the picture stays as it is: dubbing changes only the sound.</p>
+  <button id="export">Export ratings</button>
+  <h2>Run</h2><div class="scroll"><table id="run"></table></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
+const KEY = 'dubbing-review-ratings';
+const ratings = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+let video = DATA.videos[0], voice = 0, players = [];
+
+function select(next) {
+  video = next; voice = 0; players = [];
+  $('play').textContent = 'Play';
+  $('tabs').replaceChildren(...DATA.videos.map((v) => el('button', { textContent: v.id, ariaPressed: String(v === video), onclick: () => select(v) })));
+  $('grid').replaceChildren(...video.versions.map((version, i) => {
+    const box = el('button', { className: 'player', type: 'button', onclick: () => listen(i) });
+    if (!version.src) { box.append(el('div', { className: 'missing', textContent: 'Not localized yet' }), el('span', { className: 'name', textContent: version.name })); return box; }
+    const media = el('video', { src: version.src, preload: 'auto', playsInline: true, muted: i !== 0 });
+    const cue = el('div', { className: 'cue' });
+    box.append(media, cue, el('span', { className: 'name', textContent: version.name }));
+    players[i] = { box, media, cue, version };
+    return box;
+  }));
+  players[0].media.onloadedmetadata = () => { $('seek').max = players[0].media.duration; };
+  players[0].media.onended = () => { players.forEach((p) => p.media.pause()); $('play').textContent = 'Play'; };
+  const script = video.versions[0].cues;
+  const near = (cues, i) => cues.filter((c) => { const mid = (c.start + c.end) / 2; return mid >= (i ? script[i].start - 0.4 : 0) && mid < (script[i + 1]?.start ?? Infinity) - 0.4; }).map((c) => c.text).join(' ');
+  $('script').replaceChildren(el('tr', {}, el('th', { textContent: 'Time' }), ...video.versions.map((v) => el('th', { textContent: v.name }))),
+    ...script.map((c, i) => el('tr', {}, el('td', { className: 'at', textContent: `${c.start.toFixed(1)} s`, onclick: () => jump(c.start) }), el('td', { textContent: c.text }), ...video.versions.slice(1).map((v) => el('td', { textContent: near(v.cues, i) || '–', lang: v.code })))));
+  const targets = video.versions.slice(1);
+  const ids = [...new Map(targets.flatMap((v) => v.checks.map((c) => [c.id, c.label]))).entries()];
+  $('checks').replaceChildren(el('tr', {}, el('th', { textContent: 'Check' }), ...targets.map((v) => el('th', { textContent: v.name }))),
+    ...(ids.length ? ids.map(([id, label]) => el('tr', {}, el('td', { textContent: label }), ...targets.map((v) => {
+      const check = v.checks.find((c) => c.id === id);
+      if (!check) return el('td', { textContent: '–' });
+      if (check.result !== 'listen') return el('td', {}, el('span', { className: check.result, textContent: check.result }), el('small', { textContent: check.detail }));
+      const slot = `${video.id}.${v.code}.${id}`;
+      const input = el('select', { ariaLabel: `${label}, ${v.name}`, onchange: (e) => { ratings[slot] = e.target.value; localStorage.setItem(KEY, JSON.stringify(ratings)); } }, ...['Not rated', 'Good', 'Minor issues', 'Needs work'].map((o) => el('option', { textContent: o })));
+      input.value = ratings[slot] ?? 'Not rated';
+      return el('td', {}, input);
+    }))) : [el('tr', {}, el('td', { textContent: 'No measurements yet. Run npm run verify after the first localization.', colSpan: targets.length + 1 }))]));
+  listen(0);
+}
+function listen(i) { if (!players[i]) return; voice = i; players.forEach((p, k) => { if (!p) return; p.media.muted = k !== i; p.box.classList.toggle('on', k === i); p.box.ariaPressed = String(k === i); }); }
+function jump(at) { players.forEach((p) => { p.media.currentTime = at; }); }
+function toggle() { const go = players[0].media.paused; players.forEach((p) => (go ? p.media.play() : p.media.pause())); $('play').textContent = go ? 'Pause' : 'Play'; }
+function tick() {
+  const t = players[0]?.media.currentTime ?? 0;
+  players.forEach((p, i) => {
+    if (i && !players[0].media.paused && Math.abs(p.media.currentTime - t) > 0.08) p.media.currentTime = t;
+    p.cue.textContent = p.version.cues.find((c) => t >= c.start && t <= c.end)?.text ?? '';
+  });
+  [...$('script').rows].slice(1).forEach((row, i) => { const c = video.versions[0].cues; row.classList.toggle('now', t >= c[i].start && t < (c[i + 1]?.start ?? Infinity)); });
+  if (document.activeElement !== $('seek')) $('seek').value = t;
+  $('clock').textContent = `${t.toFixed(1)} s`;
+  requestAnimationFrame(tick);
+}
+$('play').onclick = toggle;
+$('seek').oninput = (e) => jump(Number(e.target.value));
+$('seek').onchange = (e) => e.target.blur();
+$('export').onclick = () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(ratings, null, 2)], { type: 'application/json' })), download: 'ratings.json' }); a.click(); };
+addEventListener('keydown', (e) => { if (e.target.matches('select,input')) return; if (/^[1-4]$/.test(e.key)) listen(Number(e.key) - 1); if (e.key === ' ' && !e.target.matches('button')) { e.preventDefault(); toggle(); } });
+const s = DATA.summary, ms = (v) => `${Math.floor(v / 60000)}:${String(Math.round(v / 1000) % 60).padStart(2, '0')} min`;
+$('run').replaceChildren(...[
+  ['Model', DATA.model], ['Finished localizations', s ? `${s.finishedLocalizations} of ${s.plannedLocalizations}` : 'not measured yet'], ['Successful API calls', s?.successfulApiCalls || 'not measured yet'],
+  ['Wait per request', s?.requestMs ? `${ms(s.requestMs.shortest)} to ${ms(s.requestMs.longest)}` : 'not measured yet'], ['Audio reported by the API', s?.reportedAudioSeconds ? `${s.reportedAudioSeconds.toFixed(2)} s` : 'not measured yet'],
+  ['Cost at list price', s?.listPriceUsd ? `$${s.listPriceUsd.toFixed(2)}` : 'not measured yet'], ['Cost on the bill', s?.billed ? `$${s.billed.usd.toFixed(2)} (${s.billed.note})` : 'not entered yet'],
+].map(([a, b]) => el('tr', {}, el('td', { textContent: a }), el('td', { textContent: b }))));
+select(video); tick();
+</script>
+</html>
